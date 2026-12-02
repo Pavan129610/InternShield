@@ -1,0 +1,270 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated InternShield user account profile and authoritative role record.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID matching the document ID."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "User full name."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 254,
+          "description": "Verified account email address."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["student", "recruiter", "placement_officer", "administrator"],
+          "description": "Authoritative RBAC role enforced by Firestore security rules."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "pending_verification", "deactivated"],
+          "description": "Account lifecycle status."
+        },
+        "institution": {
+          "type": "string",
+          "maxLength": 160,
+          "description": "University or college name for students and placement officers."
+        },
+        "organization": {
+          "type": "string",
+          "maxLength": 160,
+          "description": "Employer organization name for recruiters."
+        },
+        "department": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Academic department or team."
+        },
+        "language": {
+          "type": "string",
+          "enum": ["en", "hi"],
+          "description": "Preferred UI language."
+        },
+        "initials": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4,
+          "description": "Avatar monogram initials."
+        },
+        "authProvider": {
+          "type": "string",
+          "enum": ["password", "google"],
+          "description": "Authentication provider used at account creation."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when account was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when account was last updated."
+        }
+      },
+      "required": ["uid", "name", "email", "role", "status", "language", "initials", "authProvider", "createdAt", "updatedAt"]
+    },
+    "AdminGrant": {
+      "title": "AdminGrant",
+      "description": "Trusted administrator grant document used for zero-trust backend RBAC.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 254
+        },
+        "grantedBy": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "grantedBy", "createdAt"]
+    },
+    "UserVerification": {
+      "title": "UserVerification",
+      "description": "Private student verification submission and summary metadata scoped strictly to the owning user.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerUserId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "entityName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "type": {
+          "type": "string",
+          "enum": ["offer_letter", "job_posting", "recruiter_message", "loan_app"]
+        },
+        "riskCategory": {
+          "type": "string",
+          "enum": ["low", "medium", "high", "critical", "unable_to_determine"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "analyzing", "completed", "failed"]
+        },
+        "riskScore": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "ownerUserId", "title", "entityName", "type", "riskCategory", "status", "createdAt", "updatedAt"]
+    },
+    "RecruiterApplication": {
+      "title": "RecruiterApplication",
+      "description": "Documentary verification application submitted by a recruiter and reviewed by administrators.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "submittedByUserId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "companyName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 160
+        },
+        "workEmail": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 254
+        },
+        "officialWebsite": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Submitted", "Under Review", "Approved", "Additional Proof Requested", "Rejected"]
+        },
+        "reviewerNote": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "submittedByUserId", "companyName", "workEmail", "officialWebsite", "status", "createdAt", "updatedAt"]
+    },
+    "AuditLogEntry": {
+      "title": "AuditLogEntry",
+      "description": "Immutable administrative governance audit record.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "actorUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "actorEmail": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 254
+        },
+        "action": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 160
+        },
+        "target": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "details": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "actorUid", "actorEmail", "action", "target", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Authoritative user profile and RBAC role records keyed by Firebase Auth UID."
+    },
+    "/users/{userId}/verifications/{verificationId}": {
+      "schema": { "$ref": "#/entities/UserVerification" },
+      "description": "Private student verification submissions isolated per owning student UID."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminGrant" },
+      "description": "Trusted administrator registry verified by Firestore security rules."
+    },
+    "/recruiterApplications/{applicationId}": {
+      "schema": { "$ref": "#/entities/RecruiterApplication" },
+      "description": "Recruiter documentary verification applications subject to admin review."
+    },
+    "/auditLogs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLogEntry" },
+      "description": "Immutable administrative governance audit logs."
+    }
+  }
+}

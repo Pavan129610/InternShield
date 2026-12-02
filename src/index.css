@@ -1,0 +1,441 @@
+@import "tailwindcss";
+
+@theme {
+  /* Core Brand & Neutral Palette */
+  --color-canvas: #F8FAFC;
+  --color-surface: #FFFFFF;
+  --color-navy: #142A4F;
+  --color-navy-hover: #0F2140;
+  --color-accent: #356AE6;
+  --color-accent-hover: #2958C9;
+  --color-ink: #172033;
+  --color-muted: #64748B;
+  --color-border-subtle: #E2E8F0;
+
+  /* Typography */
+  --font-display: "Plus Jakarta Sans", "Noto Sans Devanagari", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-sans: "Public Sans", "Noto Sans Devanagari", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Refined Shadows */
+  --shadow-card: 0 1px 2px 0 rgba(20, 42, 79, 0.04), 0 1px 3px 0 rgba(20, 42, 79, 0.03);
+  --shadow-elevated: 0 10px 30px -12px rgba(20, 42, 79, 0.12), 0 2px 6px -2px rgba(20, 42, 79, 0.05);
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: #F8FAFC;
+    color: #172033;
+    scroll-behavior: smooth;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-display);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-mono-tabular {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ============================================================================
+   Dark Theme Overrides (Activated via Settings -> Appearance)
+   Refined obsidian-charcoal palette with clear surface separation & blue brand accents
+   ============================================================================ */
+html.dark,
+html.dark body {
+  background-color: #0B0D11;
+  color: #ECEFF4;
+}
+
+/* Canvas vs Inset Tonal Layers */
+html.dark .bg-\[\#F8FAFC\] {
+  background-color: #0B0D11 !important;
+}
+
+html.dark .bg-\[\#F8FAFC\]\/95 {
+  background-color: rgba(11, 13, 17, 0.94) !important;
+}
+
+html.dark .bg-\[\#F8FAFC\]\/80,
+html.dark .bg-\[\#F8FAFC\]\/70,
+html.dark .bg-\[\#F8FAFC\]\/60,
+html.dark .bg-\[\#F8FAFC\]\/50 {
+  background-color: #171B24 !important;
+}
+
+/* Primary Elevated Surfaces (Cards, Modals, Sidebar, Topbar) */
+html.dark .bg-white,
+html.dark .bg-white\/95,
+html.dark .bg-white\/90,
+html.dark .bg-white\/80 {
+  background-color: #13161D !important;
+}
+
+/* Secondary Control Wells, Tab Rails & Badges */
+html.dark .bg-\[\#F1F5F9\],
+html.dark .bg-\[\#EEF2F7\] {
+  background-color: #1A1F29 !important;
+}
+
+html.dark .bg-\[\#EFF6FF\],
+html.dark .bg-\[\#EFF6FF\]\/40 {
+  background-color: rgba(53, 106, 230, 0.14) !important;
+}
+
+html.dark .bg-\[\#ECFDF5\] {
+  background-color: rgba(16, 185, 129, 0.14) !important;
+}
+
+html.dark .bg-\[\#FFFBEB\] {
+  background-color: rgba(245, 158, 11, 0.14) !important;
+}
+
+html.dark .bg-\[\#FEF2F2\] {
+  background-color: rgba(239, 68, 68, 0.15) !important;
+}
+
+/* Hover Surfaces */
+html.dark .hover\:bg-\[\#F8FAFC\]:hover,
+html.dark .hover\:bg-\[\#F1F5F9\]:hover,
+html.dark .hover\:bg-\[\#EEF2F7\]:hover,
+html.dark .hover\:bg-white:hover {
+  background-color: #202532 !important;
+}
+
+html.dark .hover\:bg-\[\#FEF2F2\]:hover {
+  background-color: rgba(239, 68, 68, 0.22) !important;
+}
+
+/* Borders & Dividers */
+html.dark .border-\[\#E2E8F0\],
+html.dark .divide-\[\#E2E8F0\] > :not(:last-child) {
+  border-color: #252A36 !important;
+}
+
+html.dark .border-\[\#F1F5F9\] {
+  border-color: #222733 !important;
+}
+
+html.dark .border-white {
+  border-color: #13161D !important;
+}
+
+html.dark .bg-\[\#142A4F\]\/40 {
+  background-color: rgba(0, 0, 0, 0.7) !important;
+}
+
+html.dark .border-\[\#CBD5E1\],
+html.dark .hover\:border-\[\#CBD5E1\]:hover {
+  border-color: #353C4C !important;
+}
+
+html.dark .border-\[\#BFDBFE\] {
+  border-color: rgba(96, 165, 250, 0.32) !important;
+}
+
+html.dark .border-\[\#A7F3D0\] {
+  border-color: rgba(52, 211, 153, 0.32) !important;
+}
+
+html.dark .border-\[\#FDE68A\] {
+  border-color: rgba(251, 191, 36, 0.32) !important;
+}
+
+html.dark .border-\[\#FECACA\] {
+  border-color: rgba(248, 113, 113, 0.32) !important;
+}
+
+/* Typography Contrast */
+html.dark .text-\[\#142A4F\],
+html.dark .text-\[\#172033\] {
+  color: #F1F5F9 !important;
+}
+
+html.dark .text-\[\#334155\],
+html.dark .text-\[\#475569\] {
+  color: #CBD5E1 !important;
+}
+
+html.dark .text-\[\#64748B\] {
+  color: #8E98AA !important;
+}
+
+html.dark .text-\[\#356AE6\] {
+  color: #60A5FA !important;
+}
+
+html.dark .text-\[\#1D4ED8\] {
+  color: #93C5FD !important;
+}
+
+html.dark .text-\[\#1E3A8A\] {
+  color: #BFDBFE !important;
+}
+
+html.dark .text-\[\#047857\],
+html.dark .text-\[\#059669\] {
+  color: #34D399 !important;
+}
+
+html.dark .text-\[\#92400E\],
+html.dark .text-\[\#B45309\],
+html.dark .text-\[\#D97706\] {
+  color: #FBBF24 !important;
+}
+
+html.dark .text-\[\#B91C1C\],
+html.dark .text-\[\#DC2626\] {
+  color: #F87171 !important;
+}
+
+html.dark .hover\:text-\[\#142A4F\]:hover,
+html.dark .hover\:text-\[\#172033\]:hover {
+  color: #FFFFFF !important;
+}
+
+/* Preserve white text on solid brand action buttons & badges */
+html.dark .bg-\[\#142A4F\] {
+  background-color: #2563EB !important;
+}
+html.dark .hover\:bg-\[\#0F2140\]:hover {
+  background-color: #1D4ED8 !important;
+}
+html.dark .bg-\[\#142A4F\].text-white,
+html.dark .bg-\[\#356AE6\].text-white,
+html.dark .bg-\[\#142A4F\] .text-white {
+  color: #FFFFFF !important;
+}
+
+/* Keep Landing Page Security Band deep charcoal instead of solid royal blue in Dark Mode */
+html.dark .internshield-security-band {
+  background-color: #10131A !important;
+  border-top: 1px solid #252A36;
+  border-bottom: 1px solid #252A36;
+}
+
+/* Focus Ring Offset Adaptation */
+html.dark .focus-visible\:ring-offset-\[\#F8FAFC\]:focus-visible {
+  --tw-ring-offset-color: #0B0D11 !important;
+}
+
+/* Form Controls */
+html.dark input,
+html.dark textarea,
+html.dark select {
+  background-color: #0F1218 !important;
+  color: #F1F5F9 !important;
+  border-color: #2A303E !important;
+}
+
+html.dark input::placeholder,
+html.dark textarea::placeholder {
+  color: #6B7486 !important;
+}
+
+html.dark input:focus,
+html.dark textarea:focus,
+html.dark select:focus {
+  border-color: #3B82F6 !important;
+}
+
+/* Keep the uploaded InternShield shield logo crisp on dark surfaces */
+html.dark .internshield-logo-mark {
+  mix-blend-mode: normal !important;
+  background-color: #FFFFFF !important;
+  border-radius: 6px;
+  padding: 2px;
+}
+
+/* Recharts dark legibility */
+html.dark .recharts-cartesian-axis-tick-value {
+  fill: #8E98AA !important;
+}
+html.dark .recharts-cartesian-grid line {
+  stroke: #252A36 !important;
+}
+html.dark .recharts-tooltip-wrapper .recharts-default-tooltip {
+  background-color: #13161D !important;
+  border-color: #252A36 !important;
+  color: #F1F5F9 !important;
+}
+
+/* ============================================================================
+   Synchronized Page Theme Transition (active briefly on user toggle)
+   ============================================================================ */
+html.internshield-theme-transitioning,
+html.internshield-theme-transitioning body,
+html.internshield-theme-transitioning header,
+html.internshield-theme-transitioning main,
+html.internshield-theme-transitioning section,
+html.internshield-theme-transitioning aside,
+html.internshield-theme-transitioning footer {
+  transition:
+    background-color 520ms cubic-bezier(0.4, 0, 0.2, 1),
+    border-color 520ms cubic-bezier(0.4, 0, 0.2, 1),
+    color 360ms cubic-bezier(0.4, 0, 0.2, 1) !important;
+}
+
+/* ============================================================================
+   AnimatedThemeToggle — Exact Moon <-> Sun Morph Switch
+   Immune to global dark-mode utility overrides
+   ============================================================================ */
+.internshield-theme-toggle {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  width: 58px;
+  height: 32px;
+  padding: 4px;
+  border-radius: 9999px;
+  border: 1px solid rgba(250, 204, 21, 0.58);
+  background-color: #ffffff;
+  box-shadow:
+    0 0 12px rgba(253, 224, 71, 0.28),
+    0 2px 8px rgba(20, 42, 79, 0.08),
+    inset 0 1px 2px rgba(255, 255, 255, 0.9);
+  cursor: pointer;
+  flex-shrink: 0;
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background-color 600ms cubic-bezier(0.4, 0, 0.2, 1),
+    border-color 600ms cubic-bezier(0.4, 0, 0.2, 1),
+    box-shadow 600ms cubic-bezier(0.4, 0, 0.2, 1),
+    transform 180ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.internshield-theme-toggle::after {
+  content: '';
+  position: absolute;
+  inset: -6px -4px;
+  border-radius: 9999px;
+}
+
+.internshield-theme-toggle:hover {
+  transform: scale(1.03);
+}
+
+.internshield-theme-toggle:active {
+  transform: scale(0.97);
+}
+
+.internshield-theme-toggle:focus-visible {
+  box-shadow:
+    0 0 0 2px #f8fafc,
+    0 0 0 4px #356ae6;
+}
+
+.internshield-theme-toggle--dark {
+  border-color: rgba(255, 255, 255, 0.1);
+  background-color: #16181d;
+  box-shadow:
+    inset 0 2px 5px rgba(0, 0, 0, 0.62),
+    0 4px 12px rgba(0, 0, 0, 0.42);
+}
+
+.internshield-theme-toggle--dark:focus-visible {
+  box-shadow:
+    0 0 0 2px #0b0d11,
+    0 0 0 4px #60a5fa;
+}
+
+.internshield-theme-toggle__track-glow {
+  pointer-events: none;
+  position: absolute;
+  inset: -3px;
+  border-radius: 9999px;
+  box-shadow: 0 0 14px 1px rgba(250, 204, 21, 0.26);
+  opacity: 1;
+  transition: opacity 600ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.internshield-theme-toggle--dark .internshield-theme-toggle__track-glow {
+  opacity: 0;
+}
+
+.internshield-theme-toggle__orb {
+  position: relative;
+  width: 22px;
+  height: 22px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transform: translateX(26px);
+  transition: transform 600ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.internshield-theme-toggle--dark .internshield-theme-toggle__orb {
+  transform: translateX(0px);
+}
+
+.internshield-theme-toggle__sun-glow {
+  pointer-events: none;
+  position: absolute;
+  inset: 1px;
+  border-radius: 9999px;
+  background-color: rgba(254, 240, 138, 0.35);
+  box-shadow:
+    0 0 10px 3px rgba(250, 204, 21, 0.78),
+    0 0 20px 6px rgba(253, 224, 71, 0.38);
+  opacity: 1;
+  transform: scale(1);
+  transition:
+    opacity 540ms cubic-bezier(0.4, 0, 0.2, 1),
+    transform 600ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.internshield-theme-toggle--dark .internshield-theme-toggle__sun-glow {
+  opacity: 0;
+  transform: scale(0.55);
+}
+
+.internshield-theme-toggle__svg {
+  position: relative;
+  width: 22px;
+  height: 22px;
+  overflow: visible;
+  display: block;
+}
+
+.internshield-theme-toggle__disc {
+  fill: #ffe31a;
+  transition: fill 600ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.internshield-theme-toggle--dark .internshield-theme-toggle__disc {
+  fill: #ffffff;
+}
+
+.internshield-theme-toggle__cutout {
+  transform-box: fill-box;
+  transform-origin: center;
+  transform: translate(12px, 10px) scale(0.12);
+  transition: transform 600ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.internshield-theme-toggle--dark .internshield-theme-toggle__cutout {
+  transform: translate(0px, 0px) scale(1);
+}
+

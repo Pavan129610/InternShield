@@ -1,0 +1,363 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net: Default-deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // Hardened Global Helper Primitives
+    // -------------------------------------------------------------------------
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedEmail() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // Bootstrapped admin strictly mandates email_verified == true (prevents email spoofing)
+    function isBootstrappedAdmin() {
+      return isVerifiedEmail()
+        && (
+          request.auth.token.email.lower() == 'kammila.129610@marwadiuniversity.ac.in'
+          || request.auth.token.email.lower() == 'pavankammila33@gmail.com'
+        );
+    }
+
+    // Trusted Admin check: verified bootstrapped admin OR explicit /admins/{uid} grant
+    function isAdmin() {
+      return isVerifiedEmail() && (
+        isBootstrappedAdmin()
+        || exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidEmailFormat(val) {
+      return val is string && val.size() >= 3 && val.size() <= 254 && val.matches('^[a-zA-Z0-9._%+\\-]+@[a-zA-Z0-9.\\-]+\\.[a-zA-Z]{2,}$');
+    }
+
+    function isValidOptionalString(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    // -------------------------------------------------------------------------
+    // Entity Validation Blueprints (Anti-Update-Gap)
+    // -------------------------------------------------------------------------
+    function isValidUserProfile(data) {
+      return data.keys().hasAll([
+          'uid', 'name', 'email', 'role', 'status',
+          'language', 'initials', 'authProvider', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'name', 'email', 'role', 'status',
+          'institution', 'organization', 'department',
+          'language', 'initials', 'authProvider', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && isValidEmailFormat(data.email)
+        && data.role in ['student', 'recruiter', 'placement_officer', 'administrator']
+        && data.status in ['active', 'pending_verification', 'deactivated']
+        && isValidOptionalString(data, 'institution', 160)
+        && isValidOptionalString(data, 'organization', 160)
+        && isValidOptionalString(data, 'department', 120)
+        && data.language in ['en', 'hi']
+        && data.initials is string && data.initials.size() >= 1 && data.initials.size() <= 4
+        && data.authProvider in ['password', 'google']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAdminGrant(data) {
+      return data.keys().hasAll(['uid', 'email', 'grantedBy', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'email', 'grantedBy', 'createdAt'])
+        && isValidId(data.uid)
+        && isValidEmailFormat(data.email)
+        && data.grantedBy is string && data.grantedBy.size() >= 1 && data.grantedBy.size() <= 128
+        && data.createdAt is timestamp;
+    }
+
+    function isValidUserVerification(data) {
+      return data.keys().hasAll([
+          'id', 'ownerUserId', 'title', 'entityName', 'type',
+          'riskCategory', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerUserId', 'title', 'entityName', 'type',
+          'riskCategory', 'status', 'riskScore', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.ownerUserId)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 200
+        && data.entityName is string && data.entityName.size() >= 1 && data.entityName.size() <= 160
+        && data.type in ['offer_letter', 'job_posting', 'recruiter_message', 'loan_app']
+        && data.riskCategory in ['low', 'medium', 'high', 'critical', 'unable_to_determine']
+        && data.status in ['pending', 'analyzing', 'completed', 'failed']
+        && (!('riskScore' in data) || (data.riskScore is number && data.riskScore >= 0 && data.riskScore <= 100))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidRecruiterApplication(data) {
+      return data.keys().hasAll([
+          'id', 'submittedByUserId', 'companyName', 'workEmail',
+          'officialWebsite', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'submittedByUserId', 'companyName', 'workEmail',
+          'officialWebsite', 'status', 'reviewerNote', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.submittedByUserId)
+        && data.companyName is string && data.companyName.size() >= 2 && data.companyName.size() <= 160
+        && isValidEmailFormat(data.workEmail)
+        && data.officialWebsite is string && data.officialWebsite.size() >= 4 && data.officialWebsite.size() <= 300
+        && data.status in ['Submitted', 'Under Review', 'Approved', 'Additional Proof Requested', 'Rejected']
+        && isValidOptionalString(data, 'reviewerNote', 500)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAuditLogEntry(data) {
+      return data.keys().hasAll([
+          'id', 'actorUid', 'actorEmail', 'action', 'target', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'actorUid', 'actorEmail', 'action', 'target', 'details', 'createdAt'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.actorUid)
+        && isValidEmailFormat(data.actorEmail)
+        && data.action is string && data.action.size() >= 2 && data.action.size() <= 160
+        && data.target is string && data.target.size() >= 1 && data.target.size() <= 200
+        && isValidOptionalString(data, 'details', 500)
+        && data.createdAt is timestamp;
+    }
+
+    // -------------------------------------------------------------------------
+    // /users/{userId} — PII-Isolated Authoritative Profile & RBAC
+    // -------------------------------------------------------------------------
+    match /users/{userId} {
+      // PII Isolation: Only owner or verified admin can read individual profile
+      allow get: if isSignedIn() && isValidId(userId) && (isOwner(userId) || isAdmin());
+
+      // Admin-only listing (never blanket isSignedIn list)
+      allow list: if isAdmin();
+
+      // Strict Self-Creation with Zero Privilege Escalation
+      allow create: if isSignedIn()
+        && isValidId(userId)
+        && isValidUserProfile(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          // Admin creating a user record
+          (isAdmin() && incoming().uid == userId)
+          ||
+          // Bootstrapped verified admin initializing own administrator profile
+          (
+            isOwner(userId)
+            && isBootstrappedAdmin()
+            && incoming().uid == request.auth.uid
+            && incoming().email.lower() == request.auth.token.email.lower()
+            && incoming().role in ['administrator', 'student']
+            && incoming().status == 'active'
+          )
+          ||
+          // Self-registration via Google Sign-In: strictly default 'student' role only
+          (
+            isOwner(userId)
+            && isVerifiedEmail()
+            && incoming().uid == request.auth.uid
+            && incoming().email.lower() == request.auth.token.email.lower()
+            && incoming().authProvider == 'google'
+            && incoming().role == 'student'
+            && incoming().status == 'active'
+          )
+          ||
+          // Self-registration via Email/Password: Student (active) or Recruiter (pending_verification only)
+          (
+            isOwner(userId)
+            && incoming().uid == request.auth.uid
+            && incoming().email.lower() == request.auth.token.email.lower()
+            && incoming().authProvider == 'password'
+            && (
+              (incoming().role == 'student' && incoming().status == 'active')
+              || (incoming().role == 'recruiter' && incoming().status == 'pending_verification')
+            )
+          )
+        );
+
+      // Action-Based Tiered Update (Validation helper wraps entire update)
+      allow update: if isSignedIn()
+        && isValidId(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().email == existing().email
+        && incoming().authProvider == existing().authProvider
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Tier 1: Verified Administrator managing role, status, or affiliation
+          (
+            isAdmin()
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'name', 'role', 'status', 'institution', 'organization', 'department', 'language', 'initials', 'updatedAt'
+            ])
+          )
+          ||
+          // Tier 2: Owner editing non-privileged profile fields only (role & status immutable)
+          (
+            isOwner(userId)
+            && existing().status != 'deactivated'
+            && incoming().role == existing().role
+            && incoming().status == existing().status
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'name', 'institution', 'organization', 'department', 'language', 'initials', 'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isAdmin() && isValidId(userId);
+
+      // -----------------------------------------------------------------------
+      // /users/{userId}/verifications/{verificationId} — Master Gate Subcollection
+      // -----------------------------------------------------------------------
+      match /verifications/{verificationId} {
+        allow get: if isSignedIn()
+          && isValidId(userId)
+          && isValidId(verificationId)
+          && (isOwner(userId) || isAdmin());
+
+        allow list: if isSignedIn()
+          && (
+            (request.auth.uid == userId && resource.data.ownerUserId == request.auth.uid)
+            || isAdmin()
+          );
+
+        allow create: if isSignedIn()
+          && isValidId(userId)
+          && isValidId(verificationId)
+          && isOwner(userId)
+          && isValidUserVerification(incoming())
+          && incoming().id == verificationId
+          && incoming().ownerUserId == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && get(/databases/$(database)/documents/users/$(userId)).data.status != 'deactivated';
+
+        allow update: if isSignedIn()
+          && isValidId(userId)
+          && isValidId(verificationId)
+          && isValidUserVerification(incoming())
+          && incoming().id == existing().id
+          && incoming().ownerUserId == existing().ownerUserId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            isAdmin()
+            || (
+              isOwner(userId)
+              && existing().status != 'completed'
+              && exists(/databases/$(database)/documents/users/$(userId))
+              && get(/databases/$(database)/documents/users/$(userId)).data.status != 'deactivated'
+              && incoming().diff(existing()).affectedKeys().hasOnly(['riskCategory', 'status', 'riskScore', 'updatedAt'])
+            )
+          );
+
+        allow delete: if isSignedIn()
+          && isValidId(userId)
+          && isValidId(verificationId)
+          && (isOwner(userId) || isAdmin());
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // /admins/{userId} — Trusted Administrator Grant Registry
+    // -------------------------------------------------------------------------
+    match /admins/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isAdmin()
+        && isValidId(userId)
+        && isValidAdminGrant(incoming())
+        && incoming().uid == userId
+        && incoming().grantedBy == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(userId) && userId != request.auth.uid;
+    }
+
+    // -------------------------------------------------------------------------
+    // /recruiterApplications/{applicationId} — Recruiter Vetting Queue
+    // -------------------------------------------------------------------------
+    match /recruiterApplications/{applicationId} {
+      allow get: if isSignedIn()
+        && isValidId(applicationId)
+        && (existing().submittedByUserId == request.auth.uid || isAdmin());
+
+      allow list: if isSignedIn()
+        && (resource.data.submittedByUserId == request.auth.uid || isAdmin());
+
+      allow create: if isSignedIn()
+        && isValidId(applicationId)
+        && isValidRecruiterApplication(incoming())
+        && incoming().id == applicationId
+        && incoming().submittedByUserId == request.auth.uid
+        && incoming().status == 'Submitted'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'recruiter';
+
+      allow update: if isSignedIn()
+        && isValidId(applicationId)
+        && isValidRecruiterApplication(incoming())
+        && incoming().id == existing().id
+        && incoming().submittedByUserId == existing().submittedByUserId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && isAdmin()
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'reviewerNote', 'updatedAt']);
+
+      allow delete: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // /auditLogs/{logId} — Immutable Admin Governance Trail
+    // -------------------------------------------------------------------------
+    match /auditLogs/{logId} {
+      allow get: if isAdmin() && isValidId(logId);
+      allow list: if isAdmin();
+      allow create: if isAdmin()
+        && isValidId(logId)
+        && isValidAuditLogEntry(incoming())
+        && incoming().id == logId
+        && incoming().actorUid == request.auth.uid
+        && incoming().actorEmail == request.auth.token.email
+        && incoming().createdAt == request.time;
+      allow update, delete: if false;
+    }
+  }
+}
